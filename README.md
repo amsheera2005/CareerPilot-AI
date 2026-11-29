@@ -24,7 +24,17 @@ uvicorn app.main:app --reload
 
 Open API docs at http://127.0.0.1:8000/docs.
 
-In another terminal:
+On Windows, you can start both services with one command from PowerShell:
+```powershell
+.\run_local.ps1
+```
+The script starts the API in a separate PowerShell window, waits for `/health` to return `{"status":"ok"}`, and then launches Streamlit. Keep both windows open while using the app.
+
+Manual startup is also supported. Start the API in one terminal:
+```bash
+uvicorn app.main:app --reload
+```
+Then start Streamlit in a second terminal:
 ```bash
 streamlit run ui/streamlit_app.py
 ```
