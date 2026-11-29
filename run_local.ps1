@@ -5,15 +5,30 @@ $ErrorActionPreference = "Stop"
 $projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $projectRoot
 
+# Keep this project's dependencies isolated from other Python projects.
 $venvPython = Join-Path $projectRoot ".venv\Scripts\python.exe"
-if (Test-Path $venvPython) {
-    $pythonExe = $venvPython
-} else {
-    $pythonCommand = Get-Command python -ErrorAction SilentlyContinue
-    if (-not $pythonCommand) {
-        throw "Python was not found. Install Python 3.10+ and add it to PATH, or create .venv first."
+if (-not (Test-Path $venvPython)) {
+    Write-Host "Creating an isolated project environment..." -ForegroundColor Yellow
+    $pyLauncher = Get-Command py -ErrorAction SilentlyContinue
+    if ($pyLauncher) {
+        & $pyLauncher.Source -3 -m venv (Join-Path $projectRoot ".venv")
+    } else {
+        $pythonCommand = Get-Command python -ErrorAction SilentlyContinue
+        if (-not $pythonCommand) {
+            throw "Python 3.10+ was not found. Install Python and add it to PATH."
+        }
+        & $pythonCommand.Source -m venv (Join-Path $projectRoot ".venv")
     }
-    $pythonExe = $pythonCommand.Source
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not create .venv. Check that Python 3.10+ is installed."
+    }
+}
+
+$pythonExe = $venvPython
+Write-Host "Checking project dependencies..." -ForegroundColor Yellow
+& $pythonExe -m pip install -r (Join-Path $projectRoot "requirements.txt")
+if ($LASTEXITCODE -ne 0) {
+    throw "Dependency installation failed. Read the pip error above and fix it before starting the app."
 }
 
 # Reuse an already-running CareerPilot API; otherwise start it in a separate window.
